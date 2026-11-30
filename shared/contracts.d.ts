@@ -57,8 +57,11 @@ export type StyleGroup = Record<string, Style>;
 
 export type SizeGroup = Record<string, string[]>;
 
+export type TargetPAGroup = Record<string, number>;
+
 export type Style = {
   style: string;
+  styleCode: string;
   parts: Record<string, string>;
 };
 
@@ -94,6 +97,7 @@ export type GasFunctions = {
   getMembers: () => { leaders: Leader[]; operators: Operator[] };
   getStyles: () => StyleGroup;
   getSizes: () => SizeGroup;
+  getTargets: () => TargetPAGroup;
   getProblems: () => Problem[];
   addTarget: (formData: TargetFormData) => void;
   addOutput: (formData: OutputFormData) => void;

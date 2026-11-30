@@ -6,6 +6,7 @@ const SPREADSHEET_ID_PROPERTIES = {
   database: 'DATABASE_SPREADSHEET_ID',
   lkh: 'LKH_SPREADSHEET_ID',
   tprDirbon: 'TPR_DIRBON_SPREADSHEET_ID',
+  targetIE: 'TARGET_PA_SPREADSHEET_ID',
   logging: 'LOGGING_SPREADSHEET_ID',
 } as const;
 
@@ -49,6 +50,15 @@ const SPREADSHEET_CONFIG = {
     ),
     sheetNames: {
       kanban: 'Kanban',
+    },
+  },
+  targetIE: {
+    spreadsheetId: getSpreadsheetId(
+      'targetIE',
+      '1Gd0OqDAIS6Ed08QJpdaEz6TF5-ZUNsq9hpA4diiNmkQ',
+    ),
+    sheetNames: {
+      targetPA: 'DATABASE TARGET (TPR DIRBON MGM)',
     },
   },
   logging: {

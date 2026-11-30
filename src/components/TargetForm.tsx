@@ -31,6 +31,7 @@ import OperatorCombobox from './OperatorCombobox';
 import FormCombobox from './FormCombobox';
 import { useGetStyles } from '@/api/getStyles';
 import { useGetSizes } from '@/api/getSizes';
+import { useGetTargets } from '@/api/getTargets';
 import {
   InputGroup,
   InputGroupAddon,
@@ -39,7 +40,7 @@ import {
 } from './ui/input-group';
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 import { InfoIcon, PlusIcon, Trash2Icon } from 'lucide-react';
-import { useId } from 'react';
+import { useEffect, useId, useMemo } from 'react';
 
 const formSchema = z.object({
   line: z.string().min(1, 'Pilih satu line.'),
@@ -113,6 +114,7 @@ export default function TargetForm() {
     isPending: isSizesPending,
     isError: isSizesError,
   } = useGetSizes();
+  const { data: targetGroup } = useGetTargets();
   const { mutateAsync, isPending } = useAddTarget();
 
   const form = useForm<FormValues>({
@@ -138,6 +140,14 @@ export default function TargetForm() {
 
   const selectedSpo = useWatch({ control: form.control, name: 'spo' });
   const selectedPrcs = useWatch({ control: form.control, name: 'prcs' });
+  const watchedWorkingHour = useWatch({
+    control: form.control,
+    name: 'workingHour',
+  });
+  const watchedOperators = useWatch({
+    control: form.control,
+    name: 'operators',
+  });
   const selectedStyle = selectedSpo
     ? (styleGroup?.[selectedSpo]?.style ?? '')
     : '';
@@ -150,6 +160,54 @@ export default function TargetForm() {
   const selectedPrcValues = new Set(
     (selectedPrcs ?? []).map(({ prc }) => prc).filter(Boolean),
   );
+
+  // Auto-compute target komitmen
+  const computedTarget = useMemo(() => {
+    if (!selectedSpo || !styleGroup || !targetGroup) return undefined;
+
+    const styleCode = styleGroup[selectedSpo]?.styleCode;
+    if (!styleCode) return undefined;
+
+    const prcValues = (selectedPrcs ?? [])
+      .map(({ prc }) => prc)
+      .filter(Boolean);
+    if (prcValues.length === 0) return undefined;
+
+    const targetPerJamList = prcValues
+      .map((prc) => targetGroup[`${styleCode}|${prc}`])
+      .filter((t): t is number => t !== undefined && t > 0);
+
+    if (targetPerJamList.length === 0) return undefined;
+
+    const targetPerJam = Math.min(...targetPerJamList);
+
+    if (
+      watchedWorkingHour === undefined ||
+      !Number.isFinite(watchedWorkingHour) ||
+      watchedWorkingHour <= 0
+    )
+      return undefined;
+
+    const operatorCount = watchedOperators?.length ?? 0;
+    if (operatorCount === 0) return undefined;
+
+    return targetPerJam * watchedWorkingHour * operatorCount;
+  }, [
+    selectedSpo,
+    styleGroup,
+    targetGroup,
+    selectedPrcs,
+    watchedWorkingHour,
+    watchedOperators,
+  ]);
+
+  const isAutoFilled = computedTarget !== undefined;
+
+  useEffect(() => {
+    if (isAutoFilled) {
+      form.setValue('target', computedTarget, { shouldValidate: true });
+    }
+  }, [computedTarget, isAutoFilled, form]);
 
   function getPart(prc: string) {
     return selectedSpo && prc
@@ -611,8 +669,9 @@ export default function TargetForm() {
                   </FieldLabel>
                   <Input
                     {...field}
-                    value={field.value ?? ''}
+                    value={isAutoFilled ? computedTarget : (field.value ?? '')}
                     onChange={(event) => {
+                      if (isAutoFilled) return;
                       const value = event.target.valueAsNumber;
                       field.onChange(Number.isNaN(value) ? undefined : value);
                     }}
@@ -622,9 +681,23 @@ export default function TargetForm() {
                     min={1}
                     step={1}
                     inputMode="numeric"
-                    placeholder="Contoh: 500"
+                    placeholder={isAutoFilled ? '' : 'Contoh: 500'}
                     autoComplete="off"
+                    readOnly={isAutoFilled}
+                    className={isAutoFilled ? 'bg-muted' : ''}
                   />
+                  {isAutoFilled ? (
+                    <FieldDescription>
+                      Terisi otomatis dari data target IE.
+                    </FieldDescription>
+                  ) : (
+                    selectedSpo &&
+                    (selectedPrcs ?? []).some(({ prc }) => prc) && (
+                      <FieldDescription>
+                        Target otomatis tidak tersedia, silakan isi manual.
+                      </FieldDescription>
+                    )
+                  )}
                   {fieldState.invalid && (
                     <FieldError errors={[fieldState.error]} />
                   )}
