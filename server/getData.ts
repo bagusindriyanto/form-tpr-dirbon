@@ -50,21 +50,22 @@ function getStylesFromSheet(): StyleGroup {
     throw new Error(`Sheet '${sheetNames.spoAndPrc}' tidak ditemukan`);
 
   const data: CellValue[][] = sheet
-    .getRange(3, 3, sheet.getLastRow() - 2, 4)
+    .getRange(3, 1, sheet.getLastRow() - 2, 6)
     .getValues();
 
   const index: StyleGroup = Object.create(null);
 
   data.forEach((row) => {
-    const spo = toString(row[0]);
-    const style = toString(row[1]);
-    const prc = toString(row[2]).toUpperCase();
-    const part = toString(row[3]);
+    const styleCode = toString(row[0]);
+    const spo = toString(row[2]);
+    const style = toString(row[3]);
+    const prc = toString(row[4]).toUpperCase();
+    const part = toString(row[5]);
 
     if (!spo) return;
 
     if (!index[spo]) {
-      index[spo] = { style, parts: Object.create(null) };
+      index[spo] = { style, styleCode, parts: Object.create(null) };
     }
 
     const styleParts = index[spo].parts;
@@ -153,4 +154,40 @@ function getProblems(): ReturnType<GasFunctions['getProblems']> {
 
     return problems;
   });
+}
+
+function getTargetsFromSheet(): TargetPAGroup {
+  const {
+    targetIE: { spreadsheetId, sheetNames },
+  } = SPREADSHEET_CONFIG;
+  const spreadsheet = SpreadsheetApp.openById(spreadsheetId);
+  const sheet = spreadsheet.getSheetByName(sheetNames.targetPA);
+  if (!sheet) throw new Error(`Sheet '${sheetNames.targetPA}' tidak ditemukan`);
+
+  const data: CellValue[][] = sheet
+    .getRange(4, 1, sheet.getLastRow() - 3, 20)
+    .getValues();
+
+  const index: TargetPAGroup = Object.create(null);
+
+  data.forEach((row) => {
+    const styleCode = toString(row[0]);
+    const prc = toString(row[4]).toUpperCase();
+    const target = toNumber(row[19]);
+
+    if (!styleCode || !/^PRC\d{2}$/.test(prc)) return;
+    if (!Number.isFinite(target) || target < 0) return;
+
+    const styleCodePrc = `${styleCode}|${prc}`;
+
+    index[styleCodePrc] = target;
+  });
+
+  return index;
+}
+
+function getTargets(): ReturnType<GasFunctions['getTargets']> {
+  return withErrorLogging_('getTargets', () =>
+    getOrSetCache('targets', getTargetsFromSheet, { ttl: 6 * 60 * 60 }),
+  );
 }

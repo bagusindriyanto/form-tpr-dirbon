@@ -25,6 +25,7 @@ export const createStyleGroup = (length = 10): StyleGroup => {
 
     group[spo] = {
       style: `STY-${faker.number.int({ min: 1000, max: 9999 })}`,
+      styleCode: `SC${String(i + 1).padStart(4, '0')}`,
       parts,
     };
 

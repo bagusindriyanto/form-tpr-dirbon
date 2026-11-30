@@ -3,7 +3,11 @@ import { createLeader } from '@/mocks/leader';
 import { createStyleGroup } from '@/mocks/style';
 import { createSizeGroup } from '@/mocks/size';
 import { createProblem } from '@/mocks/problem';
+import { createTargetGroup } from '@/mocks/target';
 import type { GasFunctions, Leader, Operator } from '../../shared/contracts';
+
+const mockStyles = createStyleGroup(7000);
+const mockTargets = createTargetGroup(mockStyles);
 
 export const gasMock: GasFunctions = {
   getMembers: () => {
@@ -20,8 +24,9 @@ export const gasMock: GasFunctions = {
 
     return { leaders, operators };
   },
-  getStyles: () => createStyleGroup(7000),
+  getStyles: () => mockStyles,
   getSizes: () => createSizeGroup(7000),
+  getTargets: () => mockTargets,
   getProblems: () =>
     Array.from({ length: 20 }, (_, i) =>
       createProblem(i + 1, i + 2, i % 5 === 0 ? '' : undefined),
