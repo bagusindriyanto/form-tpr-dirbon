@@ -87,7 +87,7 @@ function addOutput(outputFormData: OutputFormData) {
         repair,
         reject,
       } = outputFormData;
-      const recordDate = getShiftDate(shift);
+      // const recordDate = getShiftDate(shift);
 
       // 1. Menambahkan formData ke LKH
       // if (line.startsWith('D')) {
