@@ -87,7 +87,14 @@ function addOutput(outputFormData: OutputFormData) {
         repair,
         reject,
       } = outputFormData;
-      // const recordDate = getShiftDate(shift);
+      const recordDate = getShiftDate(shift);
+
+      const target = getTarget(outputFormData, recordDate);
+      if (!target) {
+        throw new Error(
+          `Target untuk Tanggal ${toDateString(recordDate)} Shift ${shift} Line ${line} SPO ${spo} ${prcs.join(', ')} Size ${size} tidak ditemukan.`,
+        );
+      }
 
       // 1. Menambahkan formData ke LKH
       // if (line.startsWith('D')) {
