@@ -142,6 +142,7 @@ function addOutput(outputFormData: OutputFormData) {
         actual,
         repair ?? 0,
         reject ?? 0,
+        `=REGEXREPLACE(UPPER(C${nextRow}),"^([TD])0+","$1")`,
       ]);
 
       sheet.getRange(`B${nextRow}`).setNumberFormat('yyyy-MM-dd');
