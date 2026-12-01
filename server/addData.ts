@@ -90,11 +90,11 @@ function addOutput(outputFormData: OutputFormData) {
       const recordDate = getShiftDate(shift);
 
       // 1. Menambahkan formData ke LKH
-      if (line.startsWith('D')) {
-        updateLKH('dirbon', outputFormData, recordDate);
-      } else if (line.startsWith('T')) {
-        updateLKH('tpr', outputFormData, recordDate);
-      }
+      // if (line.startsWith('D')) {
+      //   updateLKH('dirbon', outputFormData, recordDate);
+      // } else if (line.startsWith('T')) {
+      //   updateLKH('tpr', outputFormData, recordDate);
+      // }
 
       // 2. Menambahkan formData ke Trial Form TPR Dirbon
       const {
