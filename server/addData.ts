@@ -64,7 +64,7 @@ function addTarget(targetFormData: TargetFormData) {
         targetId,
       ]);
 
-      sheet.getRange(`B${nextRow}`).setNumberFormat('yyyy-MM-dd');
+      // sheet.getRange(`B${nextRow}`).setNumberFormat('yyyy-MM-dd');
     }),
   );
 }
@@ -145,7 +145,7 @@ function addOutput(outputFormData: OutputFormData) {
         `=REGEXREPLACE(UPPER(C${nextRow}),"^([TD])0+","$1")`,
       ]);
 
-      sheet.getRange(`B${nextRow}`).setNumberFormat('yyyy-MM-dd');
+      // sheet.getRange(`B${nextRow}`).setNumberFormat('yyyy-MM-dd');
     }),
   );
 }
