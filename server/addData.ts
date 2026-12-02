@@ -64,7 +64,7 @@ function addTarget(targetFormData: TargetFormData) {
         targetId,
       ]);
 
-      sheet.getRange(`B${nextRow}`).setNumberFormat('yyyy-MM-dd');
+      // sheet.getRange(`B${nextRow}`).setNumberFormat('yyyy-MM-dd');
     }),
   );
 }
@@ -89,12 +89,19 @@ function addOutput(outputFormData: OutputFormData) {
       } = outputFormData;
       const recordDate = getShiftDate(shift);
 
-      // 1. Menambahkan formData ke LKH
-      if (line.startsWith('D')) {
-        updateLKH('dirbon', outputFormData, recordDate);
-      } else if (line.startsWith('T')) {
-        updateLKH('tpr', outputFormData, recordDate);
+      const target = getTarget(outputFormData, recordDate);
+      if (!target) {
+        throw new Error(
+          `Target untuk Tanggal ${toDateString(recordDate)} Shift ${shift} Line ${line} SPO ${spo} ${prcs.join(', ')} Size ${size} tidak ditemukan.`,
+        );
       }
+
+      // 1. Menambahkan formData ke LKH
+      // if (line.startsWith('D')) {
+      //   updateLKH('dirbon', outputFormData, recordDate);
+      // } else if (line.startsWith('T')) {
+      //   updateLKH('tpr', outputFormData, recordDate);
+      // }
 
       // 2. Menambahkan formData ke Trial Form TPR Dirbon
       const {
@@ -135,9 +142,10 @@ function addOutput(outputFormData: OutputFormData) {
         actual,
         repair ?? 0,
         reject ?? 0,
+        `=REGEXREPLACE(UPPER(C${nextRow}),"^([TD])0+","$1")`,
       ]);
 
-      sheet.getRange(`B${nextRow}`).setNumberFormat('yyyy-MM-dd');
+      // sheet.getRange(`B${nextRow}`).setNumberFormat('yyyy-MM-dd');
     }),
   );
 }
