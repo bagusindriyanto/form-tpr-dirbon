@@ -6,6 +6,6 @@ export const useGetSizes = () => {
   return useQuery({
     queryKey: SIZES_QUERY_KEY,
     queryFn: () => runGas('getSizes'),
-    staleTime: 6 * 60 * 60 * 1000,
+    staleTime: 3 * 60 * 60 * 1000,
   });
 };

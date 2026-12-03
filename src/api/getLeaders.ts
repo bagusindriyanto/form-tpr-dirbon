@@ -8,6 +8,6 @@ export const useGetLeaders = () => {
     queryFn: () => runGas('getMembers'),
     select: (data) =>
       [...data.leaders].sort((a, b) => a.name.localeCompare(b.name)),
-    staleTime: 6 * 60 * 60 * 1000,
+    staleTime: 10 * 60 * 1000,
   });
 };

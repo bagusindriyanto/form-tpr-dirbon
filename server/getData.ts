@@ -80,7 +80,7 @@ function getStylesFromSheet(): StyleGroup {
 
 function getStyles(): ReturnType<GasFunctions['getStyles']> {
   return withErrorLogging_('getStyles', () =>
-    getOrSetCache('styles', getStylesFromSheet, { ttl: 6 * 60 * 60 }),
+    getOrSetCache('styles', getStylesFromSheet, { ttl: 3 * 60 * 60 }),
   );
 }
 
@@ -121,7 +121,7 @@ function getSizesFromSheet(): SizeGroup {
 
 function getSizes(): ReturnType<GasFunctions['getSizes']> {
   return withErrorLogging_('getSizes', () =>
-    getOrSetCache('sizes', getSizesFromSheet, { ttl: 6 * 60 * 60 }),
+    getOrSetCache('sizes', getSizesFromSheet, { ttl: 3 * 60 * 60 }),
   );
 }
 
@@ -188,7 +188,7 @@ function getTargetsFromSheet(): TargetPAGroup {
 
 function getTargets(): ReturnType<GasFunctions['getTargets']> {
   return withErrorLogging_('getTargets', () =>
-    getOrSetCache('targets', getTargetsFromSheet, { ttl: 6 * 60 * 60 }),
+    getOrSetCache('targets', getTargetsFromSheet, { ttl: 2 * 60 * 60 }),
   );
 }
 
@@ -205,9 +205,7 @@ function getActiveTargetGroupsFromSheet(): ActiveTargetGroup {
   if (lastRow < 2) return index;
 
   // Baca kolom B..L saja (tanggal s.d. workingHour)
-  const data: CellValue[][] = sheet
-    .getRange(2, 2, lastRow - 1, 11)
-    .getValues();
+  const data: CellValue[][] = sheet.getRange(2, 2, lastRow - 1, 11).getValues();
   const date1 = getShiftDate('1');
   const date2 = getShiftDate('2');
   const sameDate = (a: CellValue, b: Date) =>
@@ -254,7 +252,7 @@ function getActiveTargetGroups(): ReturnType<
 > {
   return withErrorLogging_('getActiveTargetGroups', () =>
     getOrSetCache('activeTargetGroups', getActiveTargetGroupsFromSheet, {
-      ttl: 3 * 60,
+      ttl: 1 * 60,
     }),
   );
 }

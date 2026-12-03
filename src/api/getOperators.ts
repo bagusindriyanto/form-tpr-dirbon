@@ -28,6 +28,6 @@ export const useGetOperators = () => {
     queryKey: MEMBERS_QUERY_KEY,
     queryFn: () => runGas('getMembers'),
     select: toGroups,
-    staleTime: 6 * 60 * 60 * 1000,
+    staleTime: 10 * 60 * 1000,
   });
 };

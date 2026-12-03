@@ -6,6 +6,6 @@ export const useGetTargets = () => {
   return useQuery({
     queryKey: TARGETS_QUERY_KEY,
     queryFn: () => runGas('getTargets'),
-    staleTime: 3 * 60 * 60 * 1000,
+    staleTime: 2 * 60 * 60 * 1000,
   });
 };
