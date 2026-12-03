@@ -191,3 +191,70 @@ function getTargets(): ReturnType<GasFunctions['getTargets']> {
     getOrSetCache('targets', getTargetsFromSheet, { ttl: 6 * 60 * 60 }),
   );
 }
+
+function getActiveTargetGroupsFromSheet(): ActiveTargetGroup {
+  const {
+    database: { spreadsheetId, sheetNames },
+  } = SPREADSHEET_CONFIG;
+  const spreadsheet = SpreadsheetApp.openById(spreadsheetId);
+  const sheet = spreadsheet.getSheetByName(sheetNames.target);
+  if (!sheet) throw new Error(`Sheet '${sheetNames.target}' tidak ditemukan`);
+
+  const index: ActiveTargetGroup = Object.create(null);
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return index;
+
+  // Baca kolom B..L saja (tanggal s.d. workingHour)
+  const data: CellValue[][] = sheet
+    .getRange(2, 2, lastRow - 1, 11)
+    .getValues();
+  const date1 = getShiftDate('1');
+  const date2 = getShiftDate('2');
+  const sameDate = (a: CellValue, b: Date) =>
+    a instanceof Date &&
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate();
+
+  data.forEach((row) => {
+    const shift = toString(row[2]) as Shift;
+    const activeDate = shift === '1' ? date1 : shift === '2' ? date2 : null;
+    if (!activeDate || !sameDate(row[0], activeDate)) return;
+
+    const line = toString(row[1]);
+    const style = toString(row[4]);
+    const size = toString(row[7]).toUpperCase();
+    if (!line || !style || !size) return;
+
+    const prcs = toString(row[5])
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    const manPower = toNumber(row[9]);
+    const workingHour = toNumber(row[10]);
+
+    const key = `${line}|${shift}|${style}|${prcs.join(', ')}`;
+    if (!index[key]) index[key] = [];
+
+    const existingIdx = index[key].findIndex((entry) => entry.size === size);
+    const entry: ActiveTargetEntry = { size, prcs, workingHour, manPower };
+    if (existingIdx >= 0) {
+      index[key][existingIdx] = entry;
+    } else {
+      index[key].push(entry);
+    }
+  });
+
+  return index;
+}
+
+function getActiveTargetGroups(): ReturnType<
+  GasFunctions['getActiveTargetGroups']
+> {
+  return withErrorLogging_('getActiveTargetGroups', () =>
+    getOrSetCache('activeTargetGroups', getActiveTargetGroupsFromSheet, {
+      ttl: 3 * 60,
+    }),
+  );
+}

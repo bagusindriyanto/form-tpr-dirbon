@@ -32,6 +32,20 @@ function addTarget(targetFormData: TargetFormData) {
       const recordDate = getShiftDate(shift);
       const targetId = [toDateSerial(recordDate), line, shift, spo].join('-');
 
+      const finalTarget = adjustTarget(sheet, {
+        lastRow,
+        recordDate,
+        shift,
+        line,
+        spo,
+        style,
+        prcs,
+        size,
+        workingHour,
+        manPower,
+        fallbackTarget: target,
+      });
+
       sheet.appendRow([
         createdAt,
         `=IF(
@@ -59,12 +73,13 @@ function addTarget(targetFormData: TargetFormData) {
         workingHour,
         leader,
         operators.join(', '),
-        target,
+        finalTarget,
         `=ROW()`,
         targetId,
       ]);
 
       // sheet.getRange(`B${nextRow}`).setNumberFormat('yyyy-MM-dd');
+      invalidateCache('activeTargetGroups');
     }),
   );
 }
