@@ -19,3 +19,5 @@ type Style = import('../../shared/contracts').Style;
 type SizeGroup = import('../../shared/contracts').SizeGroup;
 
 type TargetPAGroup = import('../../shared/contracts').TargetPAGroup;
+type ActiveTargetEntry = import('../../shared/contracts').ActiveTargetEntry;
+type ActiveTargetGroup = import('../../shared/contracts').ActiveTargetGroup;

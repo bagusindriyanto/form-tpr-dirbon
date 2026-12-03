@@ -32,6 +32,7 @@ import FormCombobox from './FormCombobox';
 import { useGetStyles } from '@/api/getStyles';
 import { useGetSizes } from '@/api/getSizes';
 import { useGetTargets } from '@/api/getTargets';
+import { useGetActiveTargetGroups } from '@/api/getActiveTargetGroups';
 import {
   InputGroup,
   InputGroupAddon,
@@ -115,6 +116,7 @@ export default function TargetForm() {
     isError: isSizesError,
   } = useGetSizes();
   const { data: targetGroup } = useGetTargets();
+  const { data: activeTargetGroups } = useGetActiveTargetGroups();
   const { mutateAsync, isPending } = useAddTarget();
 
   const form = useForm<FormValues>({
@@ -138,8 +140,11 @@ export default function TargetForm() {
     name: 'prcs',
   });
 
+  const watchedLine = useWatch({ control: form.control, name: 'line' });
+  const watchedShift = useWatch({ control: form.control, name: 'shift' });
   const selectedSpo = useWatch({ control: form.control, name: 'spo' });
   const selectedPrcs = useWatch({ control: form.control, name: 'prcs' });
+  const watchedSize = useWatch({ control: form.control, name: 'size' });
   const watchedWorkingHour = useWatch({
     control: form.control,
     name: 'workingHour',
@@ -161,23 +166,31 @@ export default function TargetForm() {
     (selectedPrcs ?? []).map(({ prc }) => prc).filter(Boolean),
   );
 
-  // Auto-compute target komitmen
-  const computedTarget = useMemo(() => {
-    if (!selectedSpo || !styleGroup || !targetGroup) return undefined;
+  // Auto-compute target komitmen (dengan penyesuaian paralel multi-size)
+  const { computedTarget, parallelSummary } = useMemo(() => {
+    if (!selectedSpo || !styleGroup || !targetGroup) {
+      return { computedTarget: undefined, parallelSummary: null };
+    }
 
     const styleCode = styleGroup[selectedSpo]?.styleCode;
-    if (!styleCode) return undefined;
+    if (!styleCode) {
+      return { computedTarget: undefined, parallelSummary: null };
+    }
 
     const prcValues = (selectedPrcs ?? [])
       .map(({ prc }) => prc)
       .filter(Boolean);
-    if (prcValues.length === 0) return undefined;
+    if (prcValues.length === 0) {
+      return { computedTarget: undefined, parallelSummary: null };
+    }
 
     const targetPerJamList = prcValues
       .map((prc) => targetGroup[`${styleCode}|${prc}`])
       .filter((t): t is number => t !== undefined && t > 0);
 
-    if (targetPerJamList.length === 0) return undefined;
+    if (targetPerJamList.length === 0) {
+      return { computedTarget: undefined, parallelSummary: null };
+    }
 
     const targetPerJam = Math.min(...targetPerJamList);
 
@@ -185,17 +198,55 @@ export default function TargetForm() {
       watchedWorkingHour === undefined ||
       !Number.isFinite(watchedWorkingHour) ||
       watchedWorkingHour <= 0
-    )
-      return undefined;
+    ) {
+      return { computedTarget: undefined, parallelSummary: null };
+    }
 
     const operatorCount = watchedOperators?.length ?? 0;
-    if (operatorCount === 0) return undefined;
+    if (operatorCount === 0) {
+      return { computedTarget: undefined, parallelSummary: null };
+    }
 
-    return targetPerJam * watchedWorkingHour * operatorCount;
+    const sortedPrcsKey = [...prcValues].sort(comparePrc).join(', ');
+    const groupKey =
+      watchedLine && watchedShift && selectedStyle
+        ? `${watchedLine}|${watchedShift}|${selectedStyle}|${sortedPrcsKey}`
+        : '';
+    const normalizedSize = (watchedSize ?? '').trim().toUpperCase();
+    const otherEntries = (
+      groupKey ? (activeTargetGroups?.[groupKey] ?? []) : []
+    ).filter((entry) => entry.size !== normalizedSize);
+
+    const existingJKs = otherEntries.map((entry) => entry.workingHour);
+    const totalJK =
+      existingJKs.reduce((sum, h) => sum + h, 0) + watchedWorkingHour;
+    const maxJK = Math.max(...existingJKs, watchedWorkingHour);
+
+    const target = Math.ceil(
+      (watchedWorkingHour / totalJK) * maxJK * targetPerJam * operatorCount,
+    );
+
+    return {
+      computedTarget: target,
+      parallelSummary:
+        otherEntries.length > 0
+          ? {
+              otherCount: otherEntries.length,
+              totalJK,
+              maxJK,
+              workingHour: watchedWorkingHour,
+            }
+          : null,
+    };
   }, [
     selectedSpo,
+    selectedStyle,
     styleGroup,
     targetGroup,
+    activeTargetGroups,
+    watchedLine,
+    watchedShift,
+    watchedSize,
     selectedPrcs,
     watchedWorkingHour,
     watchedOperators,
@@ -688,7 +739,9 @@ export default function TargetForm() {
                   />
                   {isAutoFilled ? (
                     <FieldDescription>
-                      Terisi otomatis dari data target IE.
+                      {parallelSummary
+                        ? `Terisi otomatis dari data target IE.`
+                        : 'Terisi otomatis dari data target IE.'}
                     </FieldDescription>
                   ) : (
                     selectedSpo &&

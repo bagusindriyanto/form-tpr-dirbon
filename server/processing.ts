@@ -441,3 +441,167 @@ function updateLKH(key: Division, formData: OutputFormData, recordDate: Date) {
   lap('set value');
   console.log(`Waktu Total: ${Date.now() - startExecution} ms`);
 }
+
+function getBaseTargetPerJam(
+  spo: string,
+  prcs: string[],
+  styles: StyleGroup,
+  targets: TargetPAGroup,
+): number | null {
+  const styleCode = styles[spo]?.styleCode;
+  if (!styleCode) return null;
+
+  const targetList = prcs
+    .map((prc) => targets[`${styleCode}|${prc}`])
+    .filter((t): t is number => t !== undefined && t > 0);
+
+  return targetList.length > 0 ? Math.min(...targetList) : null;
+}
+
+function adjustTarget(
+  sheet: GoogleAppsScript.Spreadsheet.Sheet,
+  {
+    lastRow,
+    recordDate,
+    shift,
+    line,
+    spo,
+    style,
+    prcs,
+    size,
+    workingHour,
+    manPower,
+    fallbackTarget,
+  }: {
+    lastRow: number;
+    recordDate: Date;
+    shift: Shift;
+    line: string;
+    spo: string;
+    style: string;
+    prcs: string[];
+    size: string;
+    workingHour: number;
+    manPower: number;
+    fallbackTarget: number;
+  },
+): number {
+  if (lastRow < 2) return fallbackTarget;
+
+  // Baca kolom B..O saja (tanggal s.d. target) sebelum appendRow
+  const data: CellValue[][] = sheet.getRange(2, 2, lastRow - 1, 14).getValues();
+  const normalizePrcs = (list: string[]) =>
+    [...list]
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+      .join(', ');
+  const targetPrcsKey = normalizePrcs(prcs);
+  const normalizedSize = toString(size).toUpperCase();
+
+  const sameDate = (a: CellValue, b: Date) =>
+    a instanceof Date &&
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate();
+
+  type GroupRow = {
+    rowNumber: number;
+    spo: string;
+    prcs: string[];
+    jk: number;
+    mp: number;
+    currentTarget: number;
+  };
+
+  const bySize = new Map<string, GroupRow>();
+
+  data.forEach((row, index) => {
+    if (
+      !sameDate(row[0], recordDate) ||
+      toString(row[1]) !== line ||
+      toString(row[2]) !== shift ||
+      toString(row[4]) !== style
+    ) {
+      return;
+    }
+
+    const rowPrcs = toString(row[5])
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (normalizePrcs(rowPrcs) !== targetPrcsKey) return;
+
+    const rowSize = toString(row[7]).toUpperCase();
+    if (!rowSize) return;
+
+    bySize.set(rowSize, {
+      rowNumber: index + 2,
+      spo: toString(row[3]),
+      prcs: rowPrcs,
+      jk: toNumber(row[10]),
+      mp: toNumber(row[9]),
+      currentTarget: toNumber(row[13]),
+    });
+  });
+
+  const existingEntries: GroupRow[] = [];
+  bySize.forEach((entry, rowSize) => {
+    if (rowSize !== normalizedSize) {
+      existingEntries.push(entry);
+    }
+  });
+
+  if (existingEntries.length === 0) return fallbackTarget;
+
+  const totalJK =
+    existingEntries.reduce((sum, entry) => sum + entry.jk, 0) + workingHour;
+  const maxJK = Math.max(
+    ...existingEntries.map((entry) => entry.jk),
+    workingHour,
+  );
+  if (totalJK <= 0 || maxJK <= 0) return fallbackTarget;
+
+  const styles = getStyles();
+  const targets = getTargets();
+
+  const updates: { rowNumber: number; adjusted: number }[] = [];
+
+  existingEntries.forEach((entry) => {
+    const targetPerJam = getBaseTargetPerJam(
+      entry.spo,
+      entry.prcs,
+      styles,
+      targets,
+    );
+    if (targetPerJam === null) return;
+
+    const adjusted = Math.ceil(
+      (entry.jk / totalJK) * maxJK * targetPerJam * entry.mp,
+    );
+    if (adjusted !== entry.currentTarget) {
+      updates.push({ rowNumber: entry.rowNumber, adjusted });
+    }
+  });
+
+  if (updates.length === 1) {
+    sheet.getRange(updates[0].rowNumber, 15).setValue(updates[0].adjusted);
+  } else if (updates.length > 1) {
+    updates.sort((a, b) => a.rowNumber - b.rowNumber);
+    const isContiguous =
+      updates[updates.length - 1].rowNumber - updates[0].rowNumber + 1 ===
+      updates.length;
+    if (isContiguous) {
+      sheet
+        .getRange(updates[0].rowNumber, 15, updates.length, 1)
+        .setValues(updates.map((u) => [u.adjusted]));
+    } else {
+      updates.forEach(({ rowNumber, adjusted }) => {
+        sheet.getRange(rowNumber, 15).setValue(adjusted);
+      });
+    }
+  }
+
+  const newTargetPerJam = getBaseTargetPerJam(spo, prcs, styles, targets);
+  return newTargetPerJam !== null
+    ? Math.ceil((workingHour / totalJK) * maxJK * newTargetPerJam * manPower)
+    : fallbackTarget;
+}
