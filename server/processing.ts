@@ -575,7 +575,7 @@ function adjustTarget(
     if (targetPerJam === null) return;
 
     const adjusted = Math.ceil(
-      (entry.jk / totalJK) * maxJK * targetPerJam * entry.mp,
+      (entry.jk / totalJK) * maxJK * Math.ceil(targetPerJam) * entry.mp,
     );
     if (adjusted !== entry.currentTarget) {
       updates.push({ rowNumber: entry.rowNumber, adjusted });
