@@ -472,6 +472,7 @@ function adjustTarget(
     workingHour,
     manPower,
     fallbackTarget,
+    isManualTarget,
   }: {
     lastRow: number;
     recordDate: Date;
@@ -484,6 +485,7 @@ function adjustTarget(
     workingHour: number;
     manPower: number;
     fallbackTarget: number;
+    isManualTarget?: boolean;
   },
 ): number {
   if (lastRow < 2) return fallbackTarget;
@@ -599,6 +601,8 @@ function adjustTarget(
       });
     }
   }
+
+  if (isManualTarget) return fallbackTarget;
 
   const newTargetPerJam = getBaseTargetPerJam(spo, prcs, styles, targets);
   return newTargetPerJam !== null

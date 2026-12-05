@@ -65,7 +65,9 @@ export type Style = {
   parts: Record<string, string>;
 };
 
-export type TargetFormData = Omit<Target, 'date' | 'manPower'>;
+export type TargetFormData = Omit<Target, 'date' | 'manPower'> & {
+  isManualTarget?: boolean;
+};
 
 export type OutputFormData = {
   line: string;
