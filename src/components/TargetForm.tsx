@@ -93,7 +93,9 @@ const formSchema = z.object({
     .number({ error: 'Target wajib diisi.' })
     .int('Target harus bilangan bulat.')
     .min(1, 'Target minimal 1.'),
-}) satisfies z.ZodType<Omit<TargetFormData, 'style' | 'prcs' | 'parts'>>;
+}) satisfies z.ZodType<
+  Omit<TargetFormData, 'style' | 'prcs' | 'parts' | 'isManualTarget'>
+>;
 
 type FormValues = z.infer<typeof formSchema>;
 
@@ -153,6 +155,7 @@ export default function TargetForm() {
     control: form.control,
     name: 'operators',
   });
+  const watchedTarget = useWatch({ control: form.control, name: 'target' });
   const selectedStyle = selectedSpo
     ? (styleGroup?.[selectedSpo]?.style ?? '')
     : '';
@@ -167,30 +170,22 @@ export default function TargetForm() {
   );
 
   // Auto-compute target komitmen (dengan penyesuaian paralel multi-size)
-  const { computedTarget, parallelSummary } = useMemo(() => {
-    if (!selectedSpo || !styleGroup || !targetGroup) {
-      return { computedTarget: undefined, parallelSummary: null };
-    }
+  const computedTarget = useMemo(() => {
+    if (!selectedSpo || !styleGroup || !targetGroup) return undefined;
 
     const styleCode = styleGroup[selectedSpo]?.styleCode;
-    if (!styleCode) {
-      return { computedTarget: undefined, parallelSummary: null };
-    }
+    if (!styleCode) return undefined;
 
     const prcValues = (selectedPrcs ?? [])
       .map(({ prc }) => prc)
       .filter(Boolean);
-    if (prcValues.length === 0) {
-      return { computedTarget: undefined, parallelSummary: null };
-    }
+    if (prcValues.length === 0) return undefined;
 
     const targetPerJamList = prcValues
       .map((prc) => targetGroup[`${styleCode}|${prc}`])
       .filter((t): t is number => t !== undefined && t > 0);
 
-    if (targetPerJamList.length === 0) {
-      return { computedTarget: undefined, parallelSummary: null };
-    }
+    if (targetPerJamList.length === 0) return undefined;
 
     const targetPerJam = Math.min(...targetPerJamList);
 
@@ -199,13 +194,11 @@ export default function TargetForm() {
       !Number.isFinite(watchedWorkingHour) ||
       watchedWorkingHour <= 0
     ) {
-      return { computedTarget: undefined, parallelSummary: null };
+      return undefined;
     }
 
     const operatorCount = watchedOperators?.length ?? 0;
-    if (operatorCount === 0) {
-      return { computedTarget: undefined, parallelSummary: null };
-    }
+    if (operatorCount === 0) return undefined;
 
     const sortedPrcsKey = [...prcValues].sort(comparePrc).join(', ');
     const groupKey =
@@ -222,22 +215,9 @@ export default function TargetForm() {
       existingJKs.reduce((sum, h) => sum + h, 0) + watchedWorkingHour;
     const maxJK = Math.max(...existingJKs, watchedWorkingHour);
 
-    const target = Math.ceil(
+    return Math.ceil(
       (watchedWorkingHour / totalJK) * maxJK * targetPerJam * operatorCount,
     );
-
-    return {
-      computedTarget: target,
-      parallelSummary:
-        otherEntries.length > 0
-          ? {
-              otherCount: otherEntries.length,
-              totalJK,
-              maxJK,
-              workingHour: watchedWorkingHour,
-            }
-          : null,
-    };
   }, [
     selectedSpo,
     selectedStyle,
@@ -253,6 +233,10 @@ export default function TargetForm() {
   ]);
 
   const isAutoFilled = computedTarget !== undefined;
+  const isOverridden =
+    isAutoFilled &&
+    watchedTarget !== undefined &&
+    watchedTarget !== computedTarget;
 
   useEffect(() => {
     if (isAutoFilled) {
@@ -298,6 +282,7 @@ export default function TargetForm() {
         style,
         prcs: sortedPrcs.map(({ prc }) => prc),
         parts: sortedPrcs.map(({ prc }) => styleParts[prc]),
+        isManualTarget: !isAutoFilled || values.target !== computedTarget,
       }),
       {
         loading: 'Menambahkan data target...',
@@ -720,9 +705,8 @@ export default function TargetForm() {
                   </FieldLabel>
                   <Input
                     {...field}
-                    value={isAutoFilled ? computedTarget : (field.value ?? '')}
+                    value={field.value ?? ''}
                     onChange={(event) => {
-                      if (isAutoFilled) return;
                       const value = event.target.valueAsNumber;
                       field.onChange(Number.isNaN(value) ? undefined : value);
                     }}
@@ -732,16 +716,29 @@ export default function TargetForm() {
                     min={1}
                     step={1}
                     inputMode="numeric"
-                    placeholder={isAutoFilled ? '' : 'Contoh: 500'}
+                    placeholder="Contoh: 500"
                     autoComplete="off"
-                    readOnly={isAutoFilled}
-                    className={isAutoFilled ? 'bg-muted' : ''}
                   />
                   {isAutoFilled ? (
                     <FieldDescription>
-                      {parallelSummary
-                        ? `Terisi otomatis dari data target IE.`
-                        : 'Terisi otomatis dari data target IE.'}
+                      {isOverridden ? (
+                        <>
+                          Target berdasarkan database IE: {computedTarget}.{' '}
+                          <button
+                            type="button"
+                            className="font-medium text-primary underline underline-offset-2 hover:opacity-80"
+                            onClick={() =>
+                              form.setValue('target', computedTarget, {
+                                shouldValidate: true,
+                              })
+                            }
+                          >
+                            Gunakan target otomatis
+                          </button>
+                        </>
+                      ) : (
+                        'Terisi otomatis dari data target IE.'
+                      )}
                     </FieldDescription>
                   ) : (
                     selectedSpo &&

@@ -23,6 +23,7 @@ function addTarget(targetFormData: TargetFormData) {
         leader,
         operators,
         target,
+        isManualTarget,
       } = targetFormData;
       const manPower = operators.length;
 
@@ -44,6 +45,7 @@ function addTarget(targetFormData: TargetFormData) {
         workingHour,
         manPower,
         fallbackTarget: target,
+        isManualTarget,
       });
 
       sheet.appendRow([
