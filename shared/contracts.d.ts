@@ -86,6 +86,7 @@ export type OutputFormData = {
 
 export type ProblemFormData = {
   line: string;
+  hour: number;
   problem: string;
   pic: PIC;
 };

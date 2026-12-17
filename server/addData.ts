@@ -179,7 +179,7 @@ function addProblem(problemFormData: ProblemFormData) {
         throw new Error(`Sheet '${sheetNames.kanban}' tidak ditemukan`);
 
       const createdAt = new Date();
-      const { line, problem, pic } = problemFormData;
+      const { line, hour, problem, pic } = problemFormData;
       const shift = getShiftByTimestamp(createdAt);
       const recordDate = getShiftDate(shift);
       const week = getISOWeek(createdAt);
@@ -202,6 +202,7 @@ function addProblem(problemFormData: ProblemFormData) {
         section,
         null,
         shift,
+        hour,
       ]);
     }),
   );

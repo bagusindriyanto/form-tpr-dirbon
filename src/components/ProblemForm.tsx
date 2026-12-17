@@ -30,9 +30,15 @@ import {
   UserCog2Icon,
   WrenchIcon,
 } from 'lucide-react';
+import { Input } from './ui/input';
 
 const formSchema = z.object({
   line: z.string().min(1, 'Pilih satu line.'),
+  hour: z
+    .number('Jam wajib diisi.')
+    .int('Jam harus bilangan bulat.')
+    .min(1, 'Jam minimal 1 jam.')
+    .max(10, 'Jam maksimal 10 jam.'),
   problem: z.string().min(1, 'Problem wajib diisi.'),
   pic: z.enum(['Produksi', 'MT', 'Trainer', 'QC'], {
     error: 'Pilih salah satu pic.',
@@ -88,6 +94,38 @@ export default function ProblemForm() {
                     onValueChange={field.onChange}
                     onBlur={field.onBlur}
                     aria-invalid={fieldState.invalid}
+                  />
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
+            />
+
+            <Controller
+              name="hour"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={`${formId}-${field.name}`}>
+                    Jam Ke-
+                  </FieldLabel>
+                  <Input
+                    {...field}
+                    value={field.value ?? ''}
+                    onChange={(event) => {
+                      const value = event.target.valueAsNumber;
+                      field.onChange(Number.isNaN(value) ? undefined : value);
+                    }}
+                    id={`${formId}-${field.name}`}
+                    aria-invalid={fieldState.invalid}
+                    type="number"
+                    min={1}
+                    max={10}
+                    step={1}
+                    inputMode="numeric"
+                    placeholder="Contoh: 10"
+                    autoComplete="off"
                   />
                   {fieldState.invalid && (
                     <FieldError errors={[fieldState.error]} />
