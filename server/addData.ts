@@ -174,9 +174,9 @@ function addProblem(problemFormData: ProblemFormData) {
         tprDirbon: { spreadsheetId, sheetNames },
       } = SPREADSHEET_CONFIG;
       const spreadsheet = SpreadsheetApp.openById(spreadsheetId);
-      const sheet = spreadsheet.getSheetByName(sheetNames.kanban);
+      const sheet = spreadsheet.getSheetByName(sheetNames.problem);
       if (!sheet)
-        throw new Error(`Sheet '${sheetNames.kanban}' tidak ditemukan`);
+        throw new Error(`Sheet '${sheetNames.problem}' tidak ditemukan`);
 
       const createdAt = new Date();
       const { line, hour, problem, pic } = problemFormData;

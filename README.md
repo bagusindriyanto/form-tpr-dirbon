@@ -84,7 +84,7 @@ Project development dan production memakai Script ID berbeda, sehingga masing-ma
 | --------------------------- | ------------------------------------------------- |
 | `DATABASE_SPREADSHEET_ID`   | Database (Operator, Target, Output, SPO dan Size) |
 | `LKH_SPREADSHEET_ID`        | LKH (Dirbon, TPR, Daftar SPOPRC)                  |
-| `TPR_DIRBON_SPREADSHEET_ID` | Kanban TPR/Dirbon                                 |
+| `TPR_DIRBON_SPREADSHEET_ID` | Daftar Problem di TPR/Dirbon                      |
 | `LOGGING_SPREADSHEET_ID`    | Log Error (error server)                          |
 
 Buka **Project Settings > Script Properties** pada tiap project Apps Script dan isi keempat property tersebut. ID di `server/constants.ts` hanyalah fallback jika property belum diisi, jadi jangan biarkan satu project pun kosong agar environment tidak ambigu. Script Properties tidak ikut terkirim oleh `clasp push` dan tidak berpindah antar project.

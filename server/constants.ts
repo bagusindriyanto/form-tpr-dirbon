@@ -49,7 +49,7 @@ const SPREADSHEET_CONFIG = {
       '1ky7rSxy20KQJ3zcZw0mVY4qE48G6CKAjAbb3zybEmKk',
     ),
     sheetNames: {
-      kanban: 'Kanban',
+      problem: 'Problem',
     },
   },
   targetIE: {
