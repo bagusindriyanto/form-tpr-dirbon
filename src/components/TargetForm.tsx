@@ -32,7 +32,6 @@ import FormCombobox from './FormCombobox';
 import { useGetStyles } from '@/api/getStyles';
 import { useGetSizes } from '@/api/getSizes';
 import { useGetTargets } from '@/api/getTargets';
-import { useGetActiveTargetGroups } from '@/api/getActiveTargetGroups';
 import {
   InputGroup,
   InputGroupAddon,
@@ -93,9 +92,7 @@ const formSchema = z.object({
     .number({ error: 'Target wajib diisi.' })
     .int('Target harus bilangan bulat.')
     .min(1, 'Target minimal 1.'),
-}) satisfies z.ZodType<
-  Omit<TargetFormData, 'style' | 'prcs' | 'parts' | 'isManualTarget'>
->;
+}) satisfies z.ZodType<Omit<TargetFormData, 'style' | 'prcs' | 'parts'>>;
 
 type FormValues = z.infer<typeof formSchema>;
 
@@ -118,7 +115,6 @@ export default function TargetForm() {
     isError: isSizesError,
   } = useGetSizes();
   const { data: targetGroup } = useGetTargets();
-  const { data: activeTargetGroups } = useGetActiveTargetGroups();
   const { mutateAsync, isPending } = useAddTarget();
 
   const form = useForm<FormValues>({
@@ -142,11 +138,8 @@ export default function TargetForm() {
     name: 'prcs',
   });
 
-  const watchedLine = useWatch({ control: form.control, name: 'line' });
-  const watchedShift = useWatch({ control: form.control, name: 'shift' });
   const selectedSpo = useWatch({ control: form.control, name: 'spo' });
   const selectedPrcs = useWatch({ control: form.control, name: 'prcs' });
-  const watchedSize = useWatch({ control: form.control, name: 'size' });
   const watchedWorkingHour = useWatch({
     control: form.control,
     name: 'workingHour',
@@ -169,7 +162,7 @@ export default function TargetForm() {
     (selectedPrcs ?? []).map(({ prc }) => prc).filter(Boolean),
   );
 
-  // Auto-compute target komitmen (dengan penyesuaian paralel multi-size)
+  // Auto-compute target komitmen dari database target IE
   const computedTarget = useMemo(() => {
     if (!selectedSpo || !styleGroup || !targetGroup) return undefined;
 
@@ -200,33 +193,11 @@ export default function TargetForm() {
     const operatorCount = watchedOperators?.length ?? 0;
     if (operatorCount === 0) return undefined;
 
-    const sortedPrcsKey = [...prcValues].sort(comparePrc).join(', ');
-    const groupKey =
-      watchedLine && watchedShift && selectedStyle
-        ? `${watchedLine}|${watchedShift}|${selectedStyle}|${sortedPrcsKey}`
-        : '';
-    const normalizedSize = (watchedSize ?? '').trim().toUpperCase();
-    const otherEntries = (
-      groupKey ? (activeTargetGroups?.[groupKey] ?? []) : []
-    ).filter((entry) => entry.size !== normalizedSize);
-
-    const existingJKs = otherEntries.map((entry) => entry.workingHour);
-    const totalJK =
-      existingJKs.reduce((sum, h) => sum + h, 0) + watchedWorkingHour;
-    const maxJK = Math.max(...existingJKs, watchedWorkingHour);
-
-    return Math.ceil(
-      (watchedWorkingHour / totalJK) * maxJK * targetPerJam * operatorCount,
-    );
+    return Math.ceil(targetPerJam * watchedWorkingHour * operatorCount);
   }, [
     selectedSpo,
-    selectedStyle,
     styleGroup,
     targetGroup,
-    activeTargetGroups,
-    watchedLine,
-    watchedShift,
-    watchedSize,
     selectedPrcs,
     watchedWorkingHour,
     watchedOperators,
@@ -282,7 +253,6 @@ export default function TargetForm() {
         style,
         prcs: sortedPrcs.map(({ prc }) => prc),
         parts: sortedPrcs.map(({ prc }) => styleParts[prc]),
-        isManualTarget: !isAutoFilled || values.target !== computedTarget,
       }),
       {
         loading: 'Menambahkan data target...',

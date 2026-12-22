@@ -65,9 +65,7 @@ export type Style = {
   parts: Record<string, string>;
 };
 
-export type TargetFormData = Omit<Target, 'date' | 'manPower'> & {
-  isManualTarget?: boolean;
-};
+export type TargetFormData = Omit<Target, 'date' | 'manPower'>;
 
 export type OutputFormData = {
   line: string;
@@ -96,22 +94,11 @@ export type UpdateProblemData = {
   action: ProblemAction;
 };
 
-export type ActiveTargetEntry = {
-  size: string;
-  prcs: string[];
-  workingHour: number;
-  manPower: number;
-};
-
-// Key: `${line}|${shift}|${style}|${prcs.join(', ')}`
-export type ActiveTargetGroup = Record<string, ActiveTargetEntry[]>;
-
 export type GasFunctions = {
   getMembers: () => { leaders: Leader[]; operators: Operator[] };
   getStyles: () => StyleGroup;
   getSizes: () => SizeGroup;
   getTargets: () => TargetPAGroup;
-  getActiveTargetGroups: () => ActiveTargetGroup;
   getProblems: () => Problem[];
   addTarget: (formData: TargetFormData) => void;
   addOutput: (formData: OutputFormData) => void;

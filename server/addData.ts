@@ -23,7 +23,6 @@ function addTarget(targetFormData: TargetFormData) {
         leader,
         operators,
         target,
-        isManualTarget,
       } = targetFormData;
       const manPower = operators.length;
 
@@ -32,21 +31,6 @@ function addTarget(targetFormData: TargetFormData) {
 
       const recordDate = getShiftDate(shift);
       const targetId = [toDateSerial(recordDate), line, shift, spo].join('-');
-
-      const finalTarget = adjustTarget(sheet, {
-        lastRow,
-        recordDate,
-        shift,
-        line,
-        spo,
-        style,
-        prcs,
-        size,
-        workingHour,
-        manPower,
-        fallbackTarget: target,
-        isManualTarget,
-      });
 
       sheet.appendRow([
         createdAt,
@@ -75,13 +59,12 @@ function addTarget(targetFormData: TargetFormData) {
         workingHour,
         leader,
         operators.join(', '),
-        finalTarget,
+        target,
         `=ROW()`,
         targetId,
       ]);
 
       // sheet.getRange(`B${nextRow}`).setNumberFormat('yyyy-MM-dd');
-      invalidateCache('activeTargetGroups');
     }),
   );
 }
