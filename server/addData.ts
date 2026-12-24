@@ -32,6 +32,44 @@ function addTarget(targetFormData: TargetFormData) {
       const recordDate = getShiftDate(shift);
       const targetId = [toDateSerial(recordDate), line, shift, spo].join('-');
 
+      if (lastRow >= 2) {
+        const duplicateRows = sheet
+          .getRange(2, 17, lastRow - 1, 1)
+          .createTextFinder(targetId)
+          .matchEntireCell(true)
+          .matchCase(true)
+          .useRegularExpression(false)
+          .findAll();
+
+        const normalizePrcs = (value: CellValue) =>
+          String(value ?? '')
+            .split(',')
+            .map((prc) => prc.trim().toUpperCase())
+            .filter(Boolean)
+            .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+            .join(', ');
+
+        const normalizedPrcs = normalizePrcs(prcs.join(', '));
+        const normalizedSize = size.trim().toUpperCase();
+
+        for (const duplicateRow of duplicateRows) {
+          const [storedPrcs, , storedSize] = sheet
+            .getRange(duplicateRow.getRow(), 7, 1, 3)
+            .getValues()[0];
+
+          if (
+            normalizePrcs(storedPrcs) === normalizedPrcs &&
+            String(storedSize ?? '')
+              .trim()
+              .toUpperCase() === normalizedSize
+          ) {
+            throw new Error(
+              `Data target untuk Tanggal ${toDateString(recordDate)}, Shift ${shift}, Line ${line}, Style ${style}, PRC ${normalizedPrcs}, Size ${normalizedSize} sudah ada di database. Jika ada perubahan jam kerja atau target, silakan edit langsung di database.`,
+            );
+          }
+        }
+      }
+
       sheet.appendRow([
         createdAt,
         `=IF(
